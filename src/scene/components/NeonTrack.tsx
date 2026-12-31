@@ -7,41 +7,65 @@ interface NeonTrackProps {
   accentColor: string;
 }
 
+const LANE_DIVIDERS_X = [-1.05, 1.05];
+const DASH_COUNT = 20;
+const DASH_SPACING = 4;
+
 export function NeonTrack({ speed, accentColor }: NeonTrackProps) {
-  const gridRef = useRef<THREE.GridHelper>(null);
+  const dashesGroupRef = useRef<THREE.Group>(null);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
-    if (gridRef.current && speed > 0) {
-      gridRef.current.position.z += speed * dt;
-      if (gridRef.current.position.z >= 2) {
-        gridRef.current.position.z -= 2;
+    if (dashesGroupRef.current && speed > 0) {
+      dashesGroupRef.current.position.z += speed * dt;
+      if (dashesGroupRef.current.position.z >= DASH_SPACING) {
+        dashesGroupRef.current.position.z -= DASH_SPACING;
       }
     }
   });
 
+  const dashIndices = Array.from({ length: DASH_COUNT }, (_, i) => i);
+
   return (
     <group>
-      {/* Полотно трассы */}
+      {/* Основное полотно трассы (ширина 6.6 ровно под 3 полосы по 2.2) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0, -25]}
         receiveShadow
       >
-        <planeGeometry args={[7.5, 80]} />
+        <planeGeometry args={[6.6, 84]} />
         <meshStandardMaterial color="#0b1120" metalness={0.4} roughness={0.7} />
       </mesh>
 
-      {/* Бегущая сетка разметки */}
-      <gridHelper
-        ref={gridRef}
-        args={[80, 40, accentColor, "#1e293b"]}
-        position={[0, 0.01, -25]}
-      />
+      {/* Бегущая прерывистая разметка между 3 полосами */}
+      <group ref={dashesGroupRef}>
+        {LANE_DIVIDERS_X.map((xPos) =>
+          dashIndices.map((idx) => {
+            const zPos = 8 - idx * DASH_SPACING;
+            return (
+              <mesh
+                key={`${xPos}-${idx}`}
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[xPos, 0.015, zPos]}
+              >
+                <planeGeometry args={[0.1, 1.85]} />
+                <meshStandardMaterial
+                  color={accentColor}
+                  emissive={accentColor}
+                  emissiveIntensity={0.65}
+                  transparent
+                  opacity={0.75}
+                />
+              </mesh>
+            );
+          }),
+        )}
+      </group>
 
       {/* Левый неоновый бортик */}
-      <mesh position={[-3.75, 0.15, -25]}>
-        <boxGeometry args={[0.14, 0.3, 80]} />
+      <mesh position={[-3.35, 0.15, -25]}>
+        <boxGeometry args={[0.14, 0.3, 84]} />
         <meshStandardMaterial
           color={accentColor}
           emissive={accentColor}
@@ -50,8 +74,8 @@ export function NeonTrack({ speed, accentColor }: NeonTrackProps) {
       </mesh>
 
       {/* Правый неоновый бортик */}
-      <mesh position={[3.75, 0.15, -25]}>
-        <boxGeometry args={[0.14, 0.3, 80]} />
+      <mesh position={[3.35, 0.15, -25]}>
+        <boxGeometry args={[0.14, 0.3, 84]} />
         <meshStandardMaterial
           color={accentColor}
           emissive={accentColor}
