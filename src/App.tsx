@@ -221,9 +221,10 @@ export function App() {
         {isShowroom && (
           <OrbitControls
             enablePan={false}
-            minDistance={2.6}
-            maxDistance={6.5}
-            maxPolarAngle={Math.PI / 2 - 0.05}
+            minDistance={3.2}
+            maxDistance={6.2}
+            minPolarAngle={0.35}
+            maxPolarAngle={Math.PI / 2 - 0.18}
             autoRotate
             autoRotateSpeed={phase === "ready" ? 1.2 : 1.8}
           />

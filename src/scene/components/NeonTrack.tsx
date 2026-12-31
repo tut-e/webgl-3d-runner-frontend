@@ -28,14 +28,20 @@ export function NeonTrack({ speed, accentColor }: NeonTrackProps) {
 
   return (
     <group>
-      {/* Основное полотно трассы (ширина 6.6 ровно под 3 полосы по 2.2) */}
+      {/* Основное полотно трассы */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0, -25]}
+        position={[0, 0, -15]}
         receiveShadow
       >
-        <planeGeometry args={[6.6, 84]} />
+        <planeGeometry args={[6.6, 110]} />
         <meshStandardMaterial color="#0b1120" metalness={0.4} roughness={0.7} />
+      </mesh>
+
+      {/* Массивное тёмное основание эстакады под полотном */}
+      <mesh position={[0, -0.32, -15]}>
+        <boxGeometry args={[6.5, 0.6, 110]} />
+        <meshStandardMaterial color="#060913" metalness={0.5} roughness={0.8} />
       </mesh>
 
       {/* Бегущая прерывистая разметка между 3 полосами */}
@@ -64,8 +70,8 @@ export function NeonTrack({ speed, accentColor }: NeonTrackProps) {
       </group>
 
       {/* Левый неоновый бортик */}
-      <mesh position={[-3.35, 0.15, -25]}>
-        <boxGeometry args={[0.14, 0.3, 84]} />
+      <mesh position={[-3.35, 0.15, -15]}>
+        <boxGeometry args={[0.14, 0.3, 110]} />
         <meshStandardMaterial
           color={accentColor}
           emissive={accentColor}
@@ -74,8 +80,8 @@ export function NeonTrack({ speed, accentColor }: NeonTrackProps) {
       </mesh>
 
       {/* Правый неоновый бортик */}
-      <mesh position={[3.35, 0.15, -25]}>
-        <boxGeometry args={[0.14, 0.3, 84]} />
+      <mesh position={[3.35, 0.15, -15]}>
+        <boxGeometry args={[0.14, 0.3, 110]} />
         <meshStandardMaterial
           color={accentColor}
           emissive={accentColor}
