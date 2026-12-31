@@ -158,18 +158,36 @@ export function TrackObstacles({
           >
             {item.type === "barrier" ? (
               <group>
-                {/* Красный неоновый энерго-барьер */}
-                <mesh castShadow>
-                  <boxGeometry args={[1.65, 1.35, 0.32]} />
-                  <meshStandardMaterial
-                    color="#ef4444"
-                    emissive="#dc2626"
-                    emissiveIntensity={0.85}
+                {/* Полупрозрачное красное силовое поле */}
+                <mesh>
+                  <boxGeometry args={[1.65, 1.35, 0.08]} />
+                  <meshBasicMaterial
+                    color="#dc2626"
                     transparent
-                    opacity={0.82}
+                    opacity={0.28}
+                    depthWrite={false}
                   />
                 </mesh>
-                {/* Опоры барьера */}
+
+                {/* Приглушённые тонкие кромки сверху и снизу */}
+                <mesh position={[0, 0.65, 0]}>
+                  <boxGeometry args={[1.65, 0.035, 0.09]} />
+                  <meshBasicMaterial
+                    color="#ef4444"
+                    transparent
+                    opacity={0.65}
+                  />
+                </mesh>
+                <mesh position={[0, -0.65, 0]}>
+                  <boxGeometry args={[1.65, 0.035, 0.09]} />
+                  <meshBasicMaterial
+                    color="#ef4444"
+                    transparent
+                    opacity={0.65}
+                  />
+                </mesh>
+
+                {/* Боковые опоры барьера */}
                 <mesh position={[-0.85, 0, 0]}>
                   <boxGeometry args={[0.14, 1.5, 0.42]} />
                   <meshStandardMaterial
