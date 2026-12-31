@@ -9,6 +9,7 @@ import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
 import { SoundFx } from "./scene/core/SoundFx";
 import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
+import { CyberEnvironment } from "./scene/components/CyberEnvironment";
 
 const LANES = [-2.1, 0, 2.1];
 const TARGET_DISTANCE = 450;
@@ -189,6 +190,11 @@ export function App() {
 
         <NeonTrack
           speed={phase === "playing" ? 18 : 0}
+          accentColor={selectedSkin.accentColor}
+        />
+
+        <CyberEnvironment
+          speed={phase === "playing" ? 18 : 2}
           accentColor={selectedSkin.accentColor}
         />
 
