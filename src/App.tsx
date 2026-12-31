@@ -6,6 +6,7 @@ import { DeliveryDrone } from "./scene/components/DeliveryDrone";
 import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
 import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
+import { SoundFx } from "./scene/core/SoundFx";
 
 const LANES = [-2.1, 0, 2.1];
 const TARGET_DISTANCE = 450;
@@ -24,9 +25,19 @@ export function App() {
 
   const isShowroom = phase !== "playing";
 
-  const moveLeft = () => setLaneIndex((prev) => Math.max(0, prev - 1));
-  const moveRight = () =>
-    setLaneIndex((prev) => Math.min(LANES.length - 1, prev + 1));
+  const moveLeft = () => {
+    setLaneIndex((prev) => {
+      if (prev > 0) SoundFx.playSwipe();
+      return Math.max(0, prev - 1);
+    });
+  };
+
+  const moveRight = () => {
+    setLaneIndex((prev) => {
+      if (prev < LANES.length - 1) SoundFx.playSwipe();
+      return Math.min(LANES.length - 1, prev + 1);
+    });
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -40,6 +51,7 @@ export function App() {
 
   const handleCollectCapsule = useCallback(() => {
     setScore((prev) => prev + 100);
+    SoundFx.playCollect();
   }, []);
 
   const handleHitBarrier = useCallback(() => {
@@ -50,10 +62,12 @@ export function App() {
       }
       return Math.max(0, next);
     });
+    SoundFx.playHit();
   }, []);
 
   const handleProgressUpdate = useCallback((dist: number) => {
     setDistance(dist);
+    SoundFx.playFinish();
     if (dist >= TARGET_DISTANCE) {
       setPhase("finished");
     }
