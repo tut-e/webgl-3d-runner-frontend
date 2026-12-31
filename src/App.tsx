@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
 import { DRONE_SKINS, type DroneSkin } from "./config/droneSkins";
+import { CameraRig } from "./scene/components/CameraRig";
 import { DeliveryDrone } from "./scene/components/DeliveryDrone";
+import { FlightEffects } from "./scene/components/FlightEffects";
 import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
-import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
 import { SoundFx } from "./scene/core/SoundFx";
+import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
 
 const LANES = [-2.1, 0, 2.1];
 const TARGET_DISTANCE = 450;
@@ -20,41 +22,69 @@ export function App() {
   const [shields, setShields] = useState(3);
   const [distance, setDistance] = useState(0);
   const [phase, setPhase] = useState<
-    "playing" | "showroom_manual" | "finished"
-  >("playing");
+    "ready" | "playing" | "showroom_manual" | "finished"
+  >("ready");
 
-  const isShowroom = phase !== "playing";
+  const [shakeTrigger, setShakeTrigger] = useState(0);
+  const [damageFlash, setDamageFlash] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
-  const moveLeft = () => {
+  const isShowroom =
+    phase === "showroom_manual" || phase === "finished" || phase === "ready";
+
+  const moveLeft = useCallback(() => {
     setLaneIndex((prev) => {
       if (prev > 0) SoundFx.playSwipe();
       return Math.max(0, prev - 1);
     });
-  };
+  }, []);
 
-  const moveRight = () => {
+  const moveRight = useCallback(() => {
     setLaneIndex((prev) => {
       if (prev < LANES.length - 1) SoundFx.playSwipe();
       return Math.min(LANES.length - 1, prev + 1);
     });
-  };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isShowroom) return;
+      if (phase !== "playing") return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveLeft();
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveRight();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isShowroom]);
+  }, [phase, moveLeft, moveRight]);
 
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (phase !== "playing") return;
+    touchStartX.current = e.clientX;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (phase !== "playing" || touchStartX.current === null) return;
+    const deltaX = e.clientX - touchStartX.current;
+    touchStartX.current = null;
+
+    if (Math.abs(deltaX) > 28) {
+      if (deltaX < 0) moveLeft();
+      else moveRight();
+    }
+  };
   const handleCollectCapsule = useCallback(() => {
-    setScore((prev) => prev + 100);
     SoundFx.playCollect();
+    setScore((prev) => prev + 100);
   }, []);
 
   const handleHitBarrier = useCallback(() => {
+    SoundFx.playHit();
+    setShakeTrigger(0.45);
+    setDamageFlash(true);
+    setTimeout(() => {
+      setShakeTrigger(0);
+      setDamageFlash(false);
+    }, 220);
+
     setShields((prev) => {
       const next = prev - 1;
       if (next <= 0) {
@@ -62,16 +92,20 @@ export function App() {
       }
       return Math.max(0, next);
     });
-    SoundFx.playHit();
   }, []);
 
   const handleProgressUpdate = useCallback((dist: number) => {
     setDistance(dist);
-    SoundFx.playFinish();
     if (dist >= TARGET_DISTANCE) {
+      SoundFx.playFinish();
       setPhase("finished");
     }
   }, []);
+
+  const handleStartGame = () => {
+    SoundFx.playSwipe();
+    setPhase("playing");
+  };
 
   const handleRestart = () => {
     setRunId((prev) => prev + 1);
@@ -89,6 +123,8 @@ export function App() {
 
   return (
     <div
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
       style={{
         width: "100%",
         height: "100dvh",
@@ -96,7 +132,19 @@ export function App() {
         background: "#060913",
       }}
     >
-      {/* 3D WebGL Сцена */}
+      {/* Красная виньетка при столкновении */}
+      {damageFlash && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            boxShadow: "inset 0 0 80px rgba(239, 68, 68, 0.75)",
+            pointerEvents: "none",
+            zIndex: 25,
+          }}
+        />
+      )}
+
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -121,14 +169,26 @@ export function App() {
 
         <Environment preset="city" />
 
+        <CameraRig
+          targetX={LANES[laneIndex]}
+          isShowroom={isShowroom}
+          shakeIntensity={shakeTrigger}
+        />
+
         <DeliveryDrone
           targetX={LANES[laneIndex]}
           skin={selectedSkin}
           isShowroom={isShowroom}
         />
 
+        <FlightEffects
+          targetX={LANES[laneIndex]}
+          accentColor={selectedSkin.accentColor}
+          isPlaying={phase === "playing"}
+        />
+
         <NeonTrack
-          speed={isShowroom ? 0 : 18}
+          speed={phase === "playing" ? 18 : 0}
           accentColor={selectedSkin.accentColor}
         />
 
@@ -136,7 +196,7 @@ export function App() {
           key={runId}
           lanes={LANES}
           playerLane={laneIndex}
-          speed={isShowroom ? 0 : 18}
+          speed={phase === "playing" ? 18 : 0}
           isPlaying={phase === "playing"}
           accentColor={selectedSkin.accentColor}
           onCollectCapsule={handleCollectCapsule}
@@ -159,13 +219,126 @@ export function App() {
             maxDistance={6.5}
             maxPolarAngle={Math.PI / 2 - 0.05}
             autoRotate
-            autoRotateSpeed={1.8}
+            autoRotateSpeed={phase === "ready" ? 1.2 : 1.8}
           />
         )}
       </Canvas>
 
-      {/* Верхняя панель HUD (скрывается на экране финишного оффера) */}
-      {phase !== "finished" && (
+      {/* Стартовый оверлей с предпросмотром 3D-модели */}
+      {phase === "ready" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "28px 20px 32px",
+            pointerEvents: "none",
+            zIndex: 20,
+          }}
+        >
+          <div style={{ textAlign: "center" }}>
+            <div
+              style={{
+                fontSize: 12,
+                color: selectedSkin.accentColor,
+                fontWeight: "bold",
+                letterSpacing: 1,
+              }}
+            >
+              INTERACTIVE 3D SHOWCASE
+            </div>
+            <h1 style={{ fontSize: 28, marginTop: 4 }}>AeroDrop 3D</h1>
+            <p style={{ fontSize: 13, color: "#94a3b8", marginTop: 6 }}>
+              Выберите расцветку, покрутите модель и пройдите трассу ради скидки
+              до 25%
+            </p>
+          </div>
+
+          <div
+            style={{
+              pointerEvents: "auto",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 14,
+              width: "100%",
+              maxWidth: 360,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                background: "rgba(15, 23, 42, 0.85)",
+                backdropFilter: "blur(8px)",
+                padding: "8px 12px",
+                borderRadius: 999,
+                border: "1px solid #1e293b",
+              }}
+            >
+              {DRONE_SKINS.map((skin) => {
+                const active = skin.id === selectedSkin.id;
+                return (
+                  <button
+                    key={skin.id}
+                    type="button"
+                    onClick={() => setSelectedSkin(skin)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      border: active
+                        ? `1.5px solid ${skin.accentColor}`
+                        : "1px solid transparent",
+                      background: active ? "#1e293b" : "transparent",
+                      color: "#f8fafc",
+                      fontSize: 12,
+                      fontWeight: active ? "bold" : "normal",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        background: skin.accentColor,
+                      }}
+                    />
+                    {skin.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleStartGame}
+              style={{
+                width: "100%",
+                padding: "14px 20px",
+                borderRadius: 14,
+                border: "none",
+                background: selectedSkin.accentColor,
+                color: "#060913",
+                fontWeight: "bold",
+                fontSize: 16,
+                cursor: "pointer",
+              }}
+            >
+              Запустить доставку 🚀
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Верхняя панель HUD во время полёта */}
+      {(phase === "playing" || phase === "showroom_manual") && (
         <header
           style={{
             position: "absolute",
@@ -238,7 +411,6 @@ export function App() {
             </button>
           </div>
 
-          {/* Полоса прогресса до финиша */}
           <div
             style={{
               width: "100%",
@@ -260,116 +432,24 @@ export function App() {
         </header>
       )}
 
-      {/* Нижняя панель смены скинов и управления (во время игры и ручного шоурума) */}
-      {phase !== "finished" && (
+      {/* Подсказка по свайпу внизу */}
+      {phase === "playing" && (
         <div
           style={{
             position: "absolute",
-            bottom: 24,
+            bottom: 20,
             left: 0,
             right: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 14,
-            padding: "0 20px",
+            textAlign: "center",
             pointerEvents: "none",
+            fontSize: 12,
+            color: "#64748b",
           }}
         >
-          <div
-            style={{
-              pointerEvents: "auto",
-              display: "flex",
-              gap: 8,
-              background: "rgba(15, 23, 42, 0.85)",
-              backdropFilter: "blur(8px)",
-              padding: "8px 12px",
-              borderRadius: 999,
-              border: "1px solid #1e293b",
-            }}
-          >
-            {DRONE_SKINS.map((skin) => {
-              const active = skin.id === selectedSkin.id;
-              return (
-                <button
-                  key={skin.id}
-                  type="button"
-                  onClick={() => setSelectedSkin(skin)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    border: active
-                      ? `1.5px solid ${skin.accentColor}`
-                      : "1px solid transparent",
-                    background: active ? "#1e293b" : "transparent",
-                    color: "#f8fafc",
-                    fontSize: 12,
-                    fontWeight: active ? "bold" : "normal",
-                    cursor: "pointer",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      background: skin.accentColor,
-                    }}
-                  />
-                  {skin.name}
-                </button>
-              );
-            })}
-          </div>
-
-          {phase === "playing" ? (
-            <div style={{ pointerEvents: "auto", display: "flex", gap: 16 }}>
-              <button
-                type="button"
-                onClick={moveLeft}
-                style={{
-                  width: 64,
-                  height: 48,
-                  borderRadius: 14,
-                  border: "1px solid #334155",
-                  background: "rgba(15, 23, 42, 0.85)",
-                  color: "#f8fafc",
-                  fontSize: 20,
-                  cursor: "pointer",
-                }}
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                onClick={moveRight}
-                style={{
-                  width: 64,
-                  height: 48,
-                  borderRadius: 14,
-                  border: "1px solid #334155",
-                  background: "rgba(15, 23, 42, 0.85)",
-                  color: "#f8fafc",
-                  fontSize: 20,
-                  cursor: "pointer",
-                }}
-              >
-                →
-              </button>
-            </div>
-          ) : (
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>
-              Потяните мышью или пальцем, чтобы рассмотреть 3D-модель со всех
-              сторон
-            </div>
-          )}
+          Свайпайте влево / вправо или используйте клавиши ← →
         </div>
       )}
 
-      {/* Финальный экран шоурума с выдачей промокода */}
       {phase === "finished" && (
         <FinishOfferOverlay
           isVictory={shields > 0}
