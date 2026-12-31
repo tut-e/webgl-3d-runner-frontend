@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { DroneSkin } from "../../config/droneSkins";
@@ -16,13 +16,46 @@ const ROTOR_POSITIONS: [number, number, number][] = [
   [0.85, 0.18, 0.75],
 ];
 
+// Создаём размытую радиальную тень в памяти (0 внешних файлов)
+function createBlurredShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const half = size / 2;
+    const grad = ctx.createRadialGradient(half, half, 4, half, half, half);
+    grad.addColorStop(0.0, "rgba(2, 4, 10, 0.72)");
+    grad.addColorStop(0.45, "rgba(2, 4, 10, 0.35)");
+    grad.addColorStop(1.0, "rgba(2, 4, 10, 0.0)");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function DeliveryDrone({
   targetX,
   skin,
   isShowroom,
 }: DeliveryDroneProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const shadowRef = useRef<THREE.Mesh>(null);
   const rotorsRef = useRef<(THREE.Mesh | null)[]>([]);
+
+  const shadowTexture = useMemo(() => createBlurredShadowTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      shadowTexture.dispose();
+    };
+  }, [shadowTexture]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
@@ -62,96 +95,125 @@ export function DeliveryDrone({
       group.rotation.z = THREE.MathUtils.clamp(-velocityX * 0.06, -0.45, 0.45);
       group.rotation.x = -0.18; // Лёгкий наклон вперёд при разгоне
     }
+
+    // Тень всегда лежит строго горизонтально на трассе и плавно масштабируется от высоты
+    if (shadowRef.current) {
+      shadowRef.current.position.x = group.position.x;
+      const heightScale = THREE.MathUtils.clamp(
+        1.25 - group.position.y * 0.22,
+        0.75,
+        1.15,
+      );
+      shadowRef.current.scale.set(heightScale, heightScale, 1);
+    }
   });
-
   return (
-    <group ref={groupRef} position={[0, 1.05, 0]}>
-      {/* Локальная мягкая тень строго под дроном */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.03, 0]}>
-        <circleGeometry args={[0.95, 24]} />
-        <meshBasicMaterial color="#02040a" transparent opacity={0.55} />
-      </mesh>
-
-      {/* Основной аэродинамический корпус */}
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[0.9, 0.32, 1.25]} />
-        <meshStandardMaterial
-          color={skin.bodyColor}
-          metalness={skin.metalness}
-          roughness={skin.roughness}
+    <>
+      {/* Мягкая размытая тень строго на поверхности трассы (не наклоняется с дроном) */}
+      <mesh
+        ref={shadowRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.015, 0]}
+      >
+        <planeGeometry args={[2.3, 2.3]} />
+        <meshBasicMaterial
+          map={shadowTexture}
+          transparent
+          depthWrite={false}
+          fog={false}
         />
       </mesh>
 
-      {/* Верхняя неоновая накладка */}
-      <mesh position={[0, 0.18, 0]} castShadow>
-        <boxGeometry args={[0.62, 0.08, 0.9]} />
-        <meshStandardMaterial
-          color={skin.accentColor}
-          emissive={skin.emissiveColor}
-          emissiveIntensity={0.65}
-          metalness={0.4}
-          roughness={0.2}
-        />
-      </mesh>
+      <group ref={groupRef} position={[0, 1.05, 0]}>
+        {/* Основной аэродинамический корпус */}
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.9, 0.32, 1.25]} />
+          <meshStandardMaterial
+            color={skin.bodyColor}
+            metalness={skin.metalness}
+            roughness={skin.roughness}
+          />
+        </mesh>
 
-      {/* Грузовой контейнер снизу */}
-      <mesh position={[0, -0.28, 0.05]} castShadow>
-        <boxGeometry args={[0.56, 0.28, 0.65]} />
-        <meshStandardMaterial
-          color={skin.accentColor}
-          metalness={0.5}
-          roughness={0.35}
-        />
-      </mesh>
+        {/* Верхняя неоновая накладка */}
+        <mesh position={[0, 0.18, 0]} castShadow>
+          <boxGeometry args={[0.62, 0.08, 0.9]} />
+          <meshStandardMaterial
+            color={skin.accentColor}
+            emissive={skin.emissiveColor}
+            emissiveIntensity={0.65}
+            metalness={0.4}
+            roughness={0.2}
+          />
+        </mesh>
 
-      {/* Передний визор / камера */}
-      <mesh position={[0, 0.02, -0.64]}>
-        <boxGeometry args={[0.48, 0.14, 0.06]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive={skin.accentColor}
-          emissiveIntensity={1.5}
-        />
-      </mesh>
+        {/* Грузовой контейнер снизу */}
+        <mesh position={[0, -0.28, 0.05]} castShadow>
+          <boxGeometry args={[0.56, 0.28, 0.65]} />
+          <meshStandardMaterial
+            color={skin.accentColor}
+            metalness={0.5}
+            roughness={0.35}
+          />
+        </mesh>
 
-      {/* Диагональные лучи к моторам */}
-      <mesh rotation={[0, Math.PI / 4, 0]} castShadow>
-        <boxGeometry args={[2.25, 0.08, 0.12]} />
-        <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
-      </mesh>
-      <mesh rotation={[0, -Math.PI / 4, 0]} castShadow>
-        <boxGeometry args={[2.25, 0.08, 0.12]} />
-        <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
-      </mesh>
+        {/* Передний визор / камера */}
+        <mesh position={[0, 0.02, -0.64]}>
+          <boxGeometry args={[0.48, 0.14, 0.06]} />
+          <meshStandardMaterial
+            color="#ffffff"
+            emissive={skin.accentColor}
+            emissiveIntensity={1.5}
+          />
+        </mesh>
 
-      {/* 4 мотора и вращающиеся лопасти */}
-      {ROTOR_POSITIONS.map((pos, index) => (
-        <group key={index} position={pos}>
-          {/* Мотор */}
-          <mesh position={[0, -0.06, 0]} castShadow>
-            <cylinderGeometry args={[0.11, 0.13, 0.16, 16]} />
-            <meshStandardMaterial
-              color="#1e293b"
-              metalness={0.8}
-              roughness={0.2}
-            />
-          </mesh>
-          {/* Лопасть */}
-          <mesh
-            ref={(el) => {
-              rotorsRef.current[index] = el;
-            }}
-            position={[0, 0.05, 0]}
-          >
-            <boxGeometry args={[0.78, 0.015, 0.09]} />
-            <meshStandardMaterial
-              color={skin.accentColor}
-              transparent
-              opacity={0.85}
-            />
-          </mesh>
-        </group>
-      ))}
-    </group>
+        {/* Диагональные лучи к моторам */}
+        <mesh rotation={[0, Math.PI / 4, 0]} castShadow>
+          <boxGeometry args={[2.25, 0.08, 0.12]} />
+          <meshStandardMaterial
+            color="#334155"
+            metalness={0.8}
+            roughness={0.3}
+          />
+        </mesh>
+        <mesh rotation={[0, -Math.PI / 4, 0]} castShadow>
+          <boxGeometry args={[2.25, 0.08, 0.12]} />
+          <meshStandardMaterial
+            color="#334155"
+            metalness={0.8}
+            roughness={0.3}
+          />
+        </mesh>
+
+        {/* 4 мотора и вращающиеся лопасти */}
+        {ROTOR_POSITIONS.map((pos, index) => (
+          <group key={index} position={pos}>
+            {/* Мотор */}
+            <mesh position={[0, -0.06, 0]} castShadow>
+              <cylinderGeometry args={[0.11, 0.13, 0.16, 16]} />
+              <meshStandardMaterial
+                color="#1e293b"
+                metalness={0.8}
+                roughness={0.2}
+              />
+            </mesh>
+            {/* Лопасть */}
+            <mesh
+              ref={(el) => {
+                rotorsRef.current[index] = el;
+              }}
+              position={[0, 0.05, 0]}
+            >
+              <boxGeometry args={[0.78, 0.015, 0.09]} />
+              <meshStandardMaterial
+                color={skin.accentColor}
+                transparent
+                opacity={0.85}
+              />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </>
   );
 }
