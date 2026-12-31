@@ -27,33 +27,13 @@ const DESPAWN_Z = 14;
 const ABYSS_BOTTOM_Y = -12;
 const BAND_WORLD_Y = 0.5;
 
-// Генерируем мягкую радиальную текстуру дымки в памяти (без внешних файлов)
-function createSoftMistTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-    grad.addColorStop(0, "rgba(6, 9, 19, 0.95)");
-    grad.addColorStop(0.5, "rgba(6, 9, 19, 0.65)");
-    grad.addColorStop(1, "rgba(6, 9, 19, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
-
 export function CyberEnvironment({
   speed,
   accentColor,
 }: CyberEnvironmentProps) {
   const buildingRefs = useRef<(THREE.Group | null)[]>([]);
-  const mistTexture = useMemo(() => createSoftMistTexture(), []);
 
-  // Материал башен: плавно растворяет их в тёмном фоне сразу под уровнем дороги
+  // Шейдерный высотный туман: плавно растворяет низ башен в фоне #060913
   const towerMaterial = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
       color: "#0b1224",
@@ -101,9 +81,8 @@ export function CyberEnvironment({
   useEffect(() => {
     return () => {
       towerMaterial.dispose();
-      mistTexture.dispose();
     };
-  }, [towerMaterial, mistTexture]);
+  }, [towerMaterial]);
 
   const buildings = useMemo<BuildingData[]>(() => {
     const list: BuildingData[] = [];
@@ -188,18 +167,6 @@ export function CyberEnvironment({
     return list;
   }, []);
 
-  // Клубы тёмного тумана под дорогой, заполняющие пространство между башнями
-  const mistPuffs = useMemo(() => {
-    const puffs: { x: number; y: number; z: number; scale: number }[] = [];
-    for (let i = 0; i < 18; i++) {
-      const z = 8 - i * 4.2;
-      puffs.push({ x: -5.5 + ((i * 3) % 4), y: -4.2, z, scale: 16 });
-      puffs.push({ x: 5.5 - ((i * 5) % 4), y: -4.6, z: z - 2, scale: 17 });
-      puffs.push({ x: 0, y: -5.5, z: z - 1, scale: 22 });
-    }
-    return puffs;
-  }, []);
-
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
     if (speed <= 0) return;
@@ -218,22 +185,6 @@ export function CyberEnvironment({
 
   return (
     <group>
-      {/* Объёмные клубы тёмного тумана под эстакадой и между колоннами */}
-      {mistPuffs.map((p, idx) => (
-        <sprite
-          key={idx}
-          position={[p.x, p.y, p.z]}
-          scale={[p.scale, p.scale * 0.65, 1]}
-        >
-          <spriteMaterial
-            map={mistTexture}
-            transparent
-            opacity={0.85}
-            depthWrite={false}
-          />
-        </sprite>
-      ))}
-
       {/* Парящие световые частицы в воздухе */}
       <Sparkles
         count={85}

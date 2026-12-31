@@ -66,6 +66,12 @@ export function DeliveryDrone({
 
   return (
     <group ref={groupRef} position={[0, 1.05, 0]}>
+      {/* Локальная мягкая тень строго под дроном */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.03, 0]}>
+        <circleGeometry args={[0.95, 24]} />
+        <meshBasicMaterial color="#02040a" transparent opacity={0.55} />
+      </mesh>
+
       {/* Основной аэродинамический корпус */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.9, 0.32, 1.25]} />

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { DRONE_SKINS, type DroneSkin } from "./config/droneSkins";
 import { CameraRig } from "./scene/components/CameraRig";
+import { CyberEnvironment } from "./scene/components/CyberEnvironment";
 import { DeliveryDrone } from "./scene/components/DeliveryDrone";
 import { FlightEffects } from "./scene/components/FlightEffects";
 import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
 import { SoundFx } from "./scene/core/SoundFx";
 import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
-import { CyberEnvironment } from "./scene/components/CyberEnvironment";
 
 const LANES = [-2.1, 0, 2.1];
 const TARGET_DISTANCE = 450;
@@ -72,6 +72,7 @@ export function App() {
       else moveRight();
     }
   };
+
   const handleCollectCapsule = useCallback(() => {
     SoundFx.playCollect();
     setScore((prev) => prev + 100);
@@ -121,7 +122,6 @@ export function App() {
     100,
     Math.round((distance / TARGET_DISTANCE) * 100),
   );
-
   return (
     <div
       onPointerDown={handlePointerDown}
@@ -133,7 +133,6 @@ export function App() {
         background: "#060913",
       }}
     >
-      {/* Красная виньетка при столкновении */}
       {damageFlash && (
         <div
           style={{
@@ -146,29 +145,18 @@ export function App() {
         />
       )}
 
-      <Canvas
-        shadows
-        dpr={[1, 2]}
-        camera={{ position: [0, 3.6, 5.4], fov: 48 }}
-      >
+      <Canvas flat dpr={[1, 2]} camera={{ position: [0, 3.6, 5.4], fov: 48 }}>
         <color attach="background" args={["#060913"]} />
         <fog attach="fog" args={["#060913", 14, 48]} />
 
-        <ambientLight intensity={0.45} />
-        <directionalLight
-          position={[5, 8, 5]}
-          intensity={1.6}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
+        <ambientLight intensity={0.55} />
+        <hemisphereLight args={["#38bdf8", "#060913", 0.65]} />
+        <directionalLight position={[5, 8, 5]} intensity={1.35} />
         <pointLight
           position={[-3, 3, 2]}
-          intensity={1.2}
+          intensity={1.1}
           color={selectedSkin.accentColor}
         />
-
-        <Environment preset="city" />
 
         <CameraRig
           targetX={LANES[laneIndex]}
@@ -210,14 +198,6 @@ export function App() {
           onProgressUpdate={handleProgressUpdate}
         />
 
-        <ContactShadows
-          position={[0, 0.02, 0]}
-          opacity={0.55}
-          scale={12}
-          blur={2.2}
-          far={4}
-        />
-
         {isShowroom && (
           <OrbitControls
             enablePan={false}
@@ -231,7 +211,6 @@ export function App() {
         )}
       </Canvas>
 
-      {/* Стартовый оверлей с предпросмотром 3D-модели */}
       {phase === "ready" && (
         <div
           style={{
@@ -344,7 +323,6 @@ export function App() {
         </div>
       )}
 
-      {/* Верхняя панель HUD во время полёта */}
       {(phase === "playing" || phase === "showroom_manual") && (
         <header
           style={{
@@ -439,7 +417,6 @@ export function App() {
         </header>
       )}
 
-      {/* Подсказка по свайпу внизу */}
       {phase === "playing" && (
         <div
           style={{
