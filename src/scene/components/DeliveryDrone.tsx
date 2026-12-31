@@ -72,8 +72,12 @@ export function DeliveryDrone({
     const elapsed = state.clock.getElapsedTime();
 
     if (isShowroom) {
-      // В режиме шоурума дрон плавно парит в центре, чтобы его можно было крутить камерой
-      group.position.x = THREE.MathUtils.lerp(group.position.x, 0, 6 * dt);
+      // В режиме шоурума дрон остаётся на своей текущей полосе и плавно парит
+      group.position.x = THREE.MathUtils.lerp(
+        group.position.x,
+        targetX,
+        6 * dt,
+      );
       group.position.y = THREE.MathUtils.lerp(
         group.position.y,
         1.1 + Math.sin(elapsed * 2.5) * 0.12,

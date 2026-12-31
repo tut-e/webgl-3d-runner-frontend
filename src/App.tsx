@@ -200,6 +200,7 @@ export function App() {
 
         {isShowroom && (
           <OrbitControls
+            target={[LANES[laneIndex], 1.05, 0]}
             enablePan={false}
             minDistance={3.2}
             maxDistance={6.2}
