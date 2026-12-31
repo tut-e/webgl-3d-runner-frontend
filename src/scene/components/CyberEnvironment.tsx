@@ -21,19 +21,39 @@ interface BuildingData {
 }
 
 const LOOP_LENGTH = 84;
-const ROW_COUNT = 14;
+const ROW_COUNT = 16;
 const ROW_SPACING = LOOP_LENGTH / ROW_COUNT;
 const DESPAWN_Z = 14;
-const ABYSS_BOTTOM_Y = -16;
+const ABYSS_BOTTOM_Y = -12;
 const BAND_WORLD_Y = 0.5;
+
+// Генерируем мягкую радиальную текстуру дымки в памяти (без внешних файлов)
+function createSoftMistTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, "rgba(6, 9, 19, 0.95)");
+    grad.addColorStop(0.5, "rgba(6, 9, 19, 0.65)");
+    grad.addColorStop(1, "rgba(6, 9, 19, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export function CyberEnvironment({
   speed,
   accentColor,
 }: CyberEnvironmentProps) {
   const buildingRefs = useRef<(THREE.Group | null)[]>([]);
+  const mistTexture = useMemo(() => createSoftMistTexture(), []);
 
-  // Материал башен с плавным высотным туманом (растворяет низ башен в цвет фона #060913)
+  // Материал башен: плавно растворяет их в тёмном фоне сразу под уровнем дороги
   const towerMaterial = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
       color: "#0b1224",
@@ -43,8 +63,8 @@ export function CyberEnvironment({
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uFogColor = { value: new THREE.Color("#060913") };
-      shader.uniforms.uFogBottom = { value: -14.0 };
-      shader.uniforms.uFogTop = { value: -2.0 };
+      shader.uniforms.uFogBottom = { value: -7.5 };
+      shader.uniforms.uFogTop = { value: -0.2 };
 
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -81,8 +101,9 @@ export function CyberEnvironment({
   useEffect(() => {
     return () => {
       towerMaterial.dispose();
+      mistTexture.dispose();
     };
-  }, [towerMaterial]);
+  }, [towerMaterial, mistTexture]);
 
   const buildings = useMemo<BuildingData[]>(() => {
     const list: BuildingData[] = [];
@@ -119,9 +140,9 @@ export function CyberEnvironment({
       list.push(
         createTower(
           `l1-${i}`,
-          -7.5 - ((i * 3) % 4),
+          -7.2 - ((i * 3) % 3),
           z,
-          2.2,
+          2.4,
           leftTop1,
           i % 2 === 0,
         ),
@@ -131,9 +152,9 @@ export function CyberEnvironment({
       list.push(
         createTower(
           `l2-${i}`,
-          -13.5 - ((i * 2) % 4),
+          -12.5 - ((i * 2) % 4),
           z - 2,
-          3.4,
+          3.6,
           leftTop2,
           i % 3 === 1,
         ),
@@ -143,9 +164,9 @@ export function CyberEnvironment({
       list.push(
         createTower(
           `r1-${i}`,
-          7.5 + ((i * 5) % 4),
+          7.2 + ((i * 5) % 3),
           z - 1.5,
-          2.2,
+          2.4,
           rightTop1,
           i % 2 === 1,
         ),
@@ -155,9 +176,9 @@ export function CyberEnvironment({
       list.push(
         createTower(
           `r2-${i}`,
-          13.5 + ((i * 4) % 4),
+          12.5 + ((i * 4) % 4),
           z - 3.5,
-          3.4,
+          3.6,
           rightTop2,
           i % 3 === 0,
         ),
@@ -165,6 +186,18 @@ export function CyberEnvironment({
     }
 
     return list;
+  }, []);
+
+  // Клубы тёмного тумана под дорогой, заполняющие пространство между башнями
+  const mistPuffs = useMemo(() => {
+    const puffs: { x: number; y: number; z: number; scale: number }[] = [];
+    for (let i = 0; i < 18; i++) {
+      const z = 8 - i * 4.2;
+      puffs.push({ x: -5.5 + ((i * 3) % 4), y: -4.2, z, scale: 16 });
+      puffs.push({ x: 5.5 - ((i * 5) % 4), y: -4.6, z: z - 2, scale: 17 });
+      puffs.push({ x: 0, y: -5.5, z: z - 1, scale: 22 });
+    }
+    return puffs;
   }, []);
 
   useFrame((_, rawDelta) => {
@@ -185,18 +218,34 @@ export function CyberEnvironment({
 
   return (
     <group>
-      {/* Парящие световые частицы в воздухе и внизу ущелья */}
+      {/* Объёмные клубы тёмного тумана под эстакадой и между колоннами */}
+      {mistPuffs.map((p, idx) => (
+        <sprite
+          key={idx}
+          position={[p.x, p.y, p.z]}
+          scale={[p.scale, p.scale * 0.65, 1]}
+        >
+          <spriteMaterial
+            map={mistTexture}
+            transparent
+            opacity={0.85}
+            depthWrite={false}
+          />
+        </sprite>
+      ))}
+
+      {/* Парящие световые частицы в воздухе */}
       <Sparkles
-        count={90}
-        scale={[24, 14, 48]}
-        position={[0, -1, -15]}
-        size={2.4}
+        count={85}
+        scale={[22, 10, 45]}
+        position={[0, 1, -15]}
+        size={2.2}
         speed={0.35}
         opacity={0.5}
         color={accentColor}
       />
 
-      {/* Небоскрёбы с бесшовным шейдерным туманом снизу */}
+      {/* Небоскрёбы, плавно сливающиеся с темнотой внизу */}
       {buildings.map((b, idx) => {
         const centerY = ABYSS_BOTTOM_Y + b.totalHeight / 2;
         return (
