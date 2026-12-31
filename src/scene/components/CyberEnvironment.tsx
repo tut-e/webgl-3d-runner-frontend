@@ -24,7 +24,8 @@ const LOOP_LENGTH = 84;
 const ROW_COUNT = 14;
 const ROW_SPACING = LOOP_LENGTH / ROW_COUNT;
 const DESPAWN_Z = 14;
-const ABYSS_BOTTOM_Y = -28; // Глубина, куда уходят основания небоскрёбов
+const ABYSS_BOTTOM_Y = -28;
+const BAND_WORLD_Y = 0.5; // Мировая высота неонового пояса
 
 export function CyberEnvironment({
   speed,
@@ -41,9 +42,15 @@ export function CyberEnvironment({
       z: number,
       width: number,
       topY: number,
-      hasNeonBand: boolean,
+      wantsBand: boolean,
     ): BuildingData => {
       const totalHeight = topY - ABYSS_BOTTOM_Y;
+      const centerY = ABYSS_BOTTOM_Y + totalHeight / 2;
+
+      // Пояс рисуем ТОЛЬКО если башня достаточно высокая и крыша минимум на 0.8 выше линии пояса
+      const isTallEnough = topY >= BAND_WORLD_Y + 0.8;
+      const hasNeonBand = wantsBand && isTallEnough;
+
       return {
         id,
         x,
@@ -53,8 +60,7 @@ export function CyberEnvironment({
         totalHeight,
         depth: width,
         hasNeonBand,
-        // Неоновый пояс размещаем на уровне трассы (y от -1.5 до +2.5)
-        bandOffsetY: totalHeight / 2 - (topY - 0.5),
+        bandOffsetY: BAND_WORLD_Y - centerY,
       };
     };
 
@@ -165,7 +171,7 @@ export function CyberEnvironment({
               />
             </mesh>
 
-            {/* Неоновый световой пояс на уровне трассы */}
+            {/* Неоновый пояс только на высоких башнях */}
             {b.hasNeonBand && (
               <mesh position={[0, b.bandOffsetY, 0]}>
                 <boxGeometry args={[b.width + 0.08, 0.16, b.depth + 0.08]} />
