@@ -33,6 +33,40 @@ export class TelegramService {
     return typeof window !== "undefined" ? window.Telegram?.WebApp : undefined;
   }
 
+  // Проверяем, открыта ли страница внутри среды Telegram (по URL-параметрам или WebView-мосту)
+  public static isTelegramEnvironment(): boolean {
+    if (typeof window === "undefined") return false;
+    const hash = window.location.hash || "";
+    const search = window.location.search || "";
+    const hasWebViewProxy = "TelegramWebviewProxy" in window;
+    return (
+      hasWebViewProxy ||
+      hash.includes("tgWebAppData") ||
+      search.includes("tgWebAppData") ||
+      Boolean(this.wa?.initDataUnsafe?.user)
+    );
+  }
+
+  // Загружаем telegram-web-app.js ТОЛЬКО внутри Telegram, чтобы не тормозить обычный браузер
+  public static loadAndInit(onReady?: () => void): void {
+    if (!this.isTelegramEnvironment()) return;
+
+    if (this.wa) {
+      this.init();
+      onReady?.();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://telegram.org";
+    script.async = true;
+    script.onload = () => {
+      this.init();
+      onReady?.();
+    };
+    document.head.appendChild(script);
+  }
+
   public static isTelegram(): boolean {
     return Boolean(this.wa && this.wa.initDataUnsafe);
   }

@@ -32,11 +32,13 @@ export function App() {
   const touchStartX = useRef<number | null>(null);
   const menuOpenedAtRef = useRef<number>(0);
 
-  useEffect(() => {
-    TelegramService.init();
-  }, []);
+  const [tgUserName, setTgUserName] = useState<string | null>(null);
 
-  const tgUserName = TelegramService.getUserFirstName();
+  useEffect(() => {
+    TelegramService.loadAndInit(() => {
+      setTgUserName(TelegramService.getUserFirstName());
+    });
+  }, []);
 
   const isShowroom =
     phase === "showroom_manual" || phase === "finished" || phase === "ready";
