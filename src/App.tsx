@@ -114,7 +114,7 @@ export function App() {
     setScore(0);
     setShields(3);
     setDistance(0);
-    setPhase("playing");
+    setPhase("ready");
   };
 
   const progressPercent = Math.min(

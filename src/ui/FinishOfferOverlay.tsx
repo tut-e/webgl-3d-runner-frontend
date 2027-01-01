@@ -156,7 +156,7 @@ export function FinishOfferOverlay({
             cursor: "pointer",
           }}
         >
-          Запустить новый заезд
+          В главное меню
         </button>
       </div>
     </div>
