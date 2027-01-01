@@ -159,7 +159,7 @@ export function App() {
     SoundFx.startMusic();
     SoundFx.setMuffled(false);
     SoundFx.playSwipe();
-    setPhase("playing");
+    setPhase("ready");
   };
 
   const handleRestart = () => {
@@ -233,7 +233,7 @@ export function App() {
         />
 
         <CyberEnvironment
-          speed={phase === "playing" ? 18 : 2}
+          speed={phase === "playing" ? 18 : 0}
           accentColor={selectedSkin.accentColor}
         />
 
