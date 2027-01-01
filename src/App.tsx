@@ -30,6 +30,7 @@ export function App() {
   const [shakeTrigger, setShakeTrigger] = useState(0);
   const [damageFlash, setDamageFlash] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const menuOpenedAtRef = useRef<number>(0);
 
   useEffect(() => {
     TelegramService.init();
@@ -156,6 +157,9 @@ export function App() {
   }, []);
 
   const handleStartGame = () => {
+    // Защита от сквозного тапа при переходе с экрана финиша в главное меню
+    if (Date.now() - menuOpenedAtRef.current < 350) return;
+
     setPhase("playing");
     try {
       SoundFx.startMusic?.();
@@ -167,12 +171,13 @@ export function App() {
   };
 
   const handleRestart = () => {
+    menuOpenedAtRef.current = Date.now();
     setRunId((prev) => prev + 1);
     setLaneIndex(1);
     setScore(0);
     setShields(3);
     setDistance(0);
-    setPhase("playing");
+    setPhase("ready");
   };
 
   const progressPercent = Math.min(

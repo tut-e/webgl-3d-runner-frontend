@@ -177,7 +177,10 @@ export function FinishOfferOverlay({
 
         <button
           type="button"
-          onClick={onRestart}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRestart();
+          }}
           style={{
             marginTop: 14,
             width: "100%",
@@ -189,6 +192,7 @@ export function FinishOfferOverlay({
             fontWeight: "bold",
             fontSize: 14,
             cursor: "pointer",
+            touchAction: "manipulation",
           }}
         >
           В главное меню
