@@ -156,10 +156,14 @@ export function App() {
   }, []);
 
   const handleStartGame = () => {
-    SoundFx.startMusic();
-    SoundFx.setMuffled(false);
-    SoundFx.playSwipe();
-    setPhase("ready");
+    setPhase("playing");
+    try {
+      SoundFx.startMusic?.();
+      SoundFx.setMuffled?.(false);
+      SoundFx.playSwipe?.();
+    } catch (err) {
+      console.warn("Audio start skipped:", err);
+    }
   };
 
   const handleRestart = () => {
@@ -387,6 +391,9 @@ export function App() {
               type="button"
               onClick={handleStartGame}
               style={{
+                position: "relative",
+                zIndex: 30,
+                touchAction: "manipulation",
                 width: "100%",
                 padding: "14px 20px",
                 borderRadius: 14,
