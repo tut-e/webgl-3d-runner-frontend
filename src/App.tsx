@@ -122,6 +122,7 @@ export function App() {
     100,
     Math.round((distance / TARGET_DISTANCE) * 100),
   );
+  const isCrashed = phase === "finished" && shields <= 0;
   return (
     <div
       onPointerDown={handlePointerDown}
@@ -168,6 +169,7 @@ export function App() {
           targetX={LANES[laneIndex]}
           skin={selectedSkin}
           isShowroom={isShowroom}
+          isCrashed={isCrashed}
         />
 
         <FlightEffects
@@ -200,7 +202,7 @@ export function App() {
 
         {isShowroom && (
           <OrbitControls
-            target={[LANES[laneIndex], 1.05, 0]}
+            target={[LANES[laneIndex], 1.05, isCrashed ? 1.45 : 0]}
             enablePan={false}
             minDistance={3.2}
             maxDistance={6.2}

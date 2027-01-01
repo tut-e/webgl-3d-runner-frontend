@@ -7,6 +7,7 @@ interface DeliveryDroneProps {
   targetX: number;
   skin: DroneSkin;
   isShowroom: boolean;
+  isCrashed?: boolean;
 }
 
 const ROTOR_POSITIONS: [number, number, number][] = [
@@ -44,6 +45,7 @@ export function DeliveryDrone({
   targetX,
   skin,
   isShowroom,
+  isCrashed = false,
 }: DeliveryDroneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
@@ -72,19 +74,35 @@ export function DeliveryDrone({
     const elapsed = state.clock.getElapsedTime();
 
     if (isShowroom) {
-      // В режиме шоурума дрон остаётся на своей текущей полосе и плавно парит
+      // При аварии дрон отскакивает назад перед барьером (z = 1.45), при победе/осмотре остаётся на z = 0
+      const targetZ = isCrashed ? 1.45 : 0;
+      const targetPitch = isCrashed ? -0.22 : 0.08;
+
       group.position.x = THREE.MathUtils.lerp(
         group.position.x,
         targetX,
         6 * dt,
       );
+      group.position.z = THREE.MathUtils.lerp(
+        group.position.z,
+        targetZ,
+        8 * dt,
+      );
       group.position.y = THREE.MathUtils.lerp(
         group.position.y,
-        1.1 + Math.sin(elapsed * 2.5) * 0.12,
+        (isCrashed ? 0.92 : 1.1) + Math.sin(elapsed * 2.5) * 0.12,
         6 * dt,
       );
-      group.rotation.z = THREE.MathUtils.lerp(group.rotation.z, 0, 6 * dt);
-      group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, 0.08, 6 * dt);
+      group.rotation.z = THREE.MathUtils.lerp(
+        group.rotation.z,
+        isCrashed ? 0.14 : 0,
+        6 * dt,
+      );
+      group.rotation.x = THREE.MathUtils.lerp(
+        group.rotation.x,
+        targetPitch,
+        6 * dt,
+      );
     } else {
       // В режиме полёта дрон плавно смещается по полосам и кренится в сторону поворота
       const prevX = group.position.x;
@@ -93,6 +111,7 @@ export function DeliveryDrone({
         targetX,
         11 * dt,
       );
+      group.position.z = THREE.MathUtils.lerp(group.position.z, 0, 10 * dt);
       const velocityX = (group.position.x - prevX) / Math.max(dt, 0.001);
 
       group.position.y = 1.05 + Math.sin(elapsed * 5) * 0.08;
@@ -103,6 +122,7 @@ export function DeliveryDrone({
     // Тень всегда лежит строго горизонтально на трассе и плавно масштабируется от высоты
     if (shadowRef.current) {
       shadowRef.current.position.x = group.position.x;
+      shadowRef.current.position.z = group.position.z;
       const heightScale = THREE.MathUtils.clamp(
         1.25 - group.position.y * 0.22,
         0.75,
@@ -111,6 +131,7 @@ export function DeliveryDrone({
       shadowRef.current.scale.set(heightScale, heightScale, 1);
     }
   });
+
   return (
     <>
       {/* Мягкая размытая тень строго на поверхности трассы (не наклоняется с дроном) */}
