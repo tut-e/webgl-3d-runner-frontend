@@ -36,6 +36,19 @@ export class SoundFx {
     return this.isMuted;
   }
 
+  // Автоматическая пауза аудио-контекста при уходе пользователя с вкладки
+  public static setTabHidden(hidden: boolean): void {
+    if (!this.ctx) return;
+
+    if (hidden) {
+      if (this.ctx.state === "running") {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (!this.isMuted && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
   // Запуск процедурного киберпанк-бита
   public static startMusic(): void {
     if (this.isMuted || this.bgmTimer !== null) return;

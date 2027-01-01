@@ -42,6 +42,32 @@ export function App() {
     SoundFx.setMuffled(phase !== "playing");
   }, [phase]);
 
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      SoundFx.setTabHidden(document.hidden);
+    };
+
+    const handleWindowBlur = () => {
+      SoundFx.setTabHidden(true);
+    };
+
+    const handleWindowFocus = () => {
+      if (!document.hidden) {
+        SoundFx.setTabHidden(false);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+    };
+  }, []);
+
   const moveLeft = useCallback(() => {
     setLaneIndex((prev) => {
       if (prev > 0) SoundFx.playSwipe();
