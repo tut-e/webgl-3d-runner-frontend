@@ -25,12 +25,22 @@ export function App() {
     "ready" | "playing" | "showroom_manual" | "finished"
   >("ready");
 
+  const [isMuted, setIsMuted] = useState(false);
   const [shakeTrigger, setShakeTrigger] = useState(0);
   const [damageFlash, setDamageFlash] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const isShowroom =
     phase === "showroom_manual" || phase === "finished" || phase === "ready";
+
+  const handleToggleSound = () => {
+    const muted = SoundFx.toggleMute();
+    setIsMuted(muted);
+  };
+
+  useEffect(() => {
+    SoundFx.setMuffled(phase !== "playing");
+  }, [phase]);
 
   const moveLeft = useCallback(() => {
     setLaneIndex((prev) => {
@@ -104,6 +114,8 @@ export function App() {
   }, []);
 
   const handleStartGame = () => {
+    SoundFx.startMusic();
+    SoundFx.setMuffled(false);
     SoundFx.playSwipe();
     setPhase("playing");
   };
@@ -114,7 +126,7 @@ export function App() {
     setScore(0);
     setShields(3);
     setDistance(0);
-    setPhase("ready");
+    setPhase("playing");
   };
 
   const progressPercent = Math.min(
@@ -179,7 +191,7 @@ export function App() {
         />
 
         <CyberEnvironment
-          speed={phase === "playing" ? 18 : 0}
+          speed={phase === "playing" ? 18 : 2}
           accentColor={selectedSkin.accentColor}
         />
 
@@ -199,8 +211,8 @@ export function App() {
           <OrbitControls
             target={[LANES[laneIndex], 1.05, isCrashed ? 1.45 : 0]}
             enablePan={false}
-            minDistance={4.2}
-            maxDistance={8.2}
+            minDistance={3.2}
+            maxDistance={6.2}
             minPolarAngle={0.35}
             maxPolarAngle={Math.PI / 2 - 0.18}
             autoRotate
@@ -222,6 +234,31 @@ export function App() {
             zIndex: 20,
           }}
         >
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label="Переключить звук"
+            style={{
+              position: "absolute",
+              top: 14,
+              right: 18,
+              pointerEvents: "auto",
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              border: "1px solid #1e293b",
+              background: "rgba(15, 23, 42, 0.85)",
+              color: "#f8fafc",
+              fontSize: 15,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            {isMuted ? "🔇" : "🔊"}
+          </button>
+
           <div style={{ textAlign: "center" }}>
             <div
               style={{
@@ -254,15 +291,12 @@ export function App() {
             <div
               style={{
                 display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: 6,
+                gap: 8,
                 background: "rgba(15, 23, 42, 0.85)",
                 backdropFilter: "blur(8px)",
-                padding: "8px 10px",
-                borderRadius: 20,
+                padding: "8px 12px",
+                borderRadius: 999,
                 border: "1px solid #1e293b",
-                width: "100%",
               }}
             >
               {DRONE_SKINS.map((skin) => {
@@ -276,7 +310,7 @@ export function App() {
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
-                      padding: "6px 11px",
+                      padding: "6px 12px",
                       borderRadius: 999,
                       border: active
                         ? `1.5px solid ${skin.accentColor}`
@@ -285,7 +319,6 @@ export function App() {
                       color: "#f8fafc",
                       fontSize: 12,
                       fontWeight: active ? "bold" : "normal",
-                      whiteSpace: "nowrap",
                       cursor: "pointer",
                     }}
                   >
@@ -295,7 +328,6 @@ export function App() {
                         height: 10,
                         borderRadius: "50%",
                         background: skin.accentColor,
-                        flexShrink: 0,
                       }}
                     />
                     {skin.name}
@@ -372,30 +404,54 @@ export function App() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setPhase((prev) =>
-                  prev === "playing" ? "showroom_manual" : "playing",
-                )
-              }
-              style={{
-                pointerEvents: "auto",
-                padding: "8px 14px",
-                borderRadius: 999,
-                border: `1px solid ${selectedSkin.accentColor}`,
-                background:
-                  phase === "showroom_manual"
-                    ? selectedSkin.accentColor
-                    : "rgba(15, 23, 42, 0.85)",
-                color: phase === "showroom_manual" ? "#060913" : "#f8fafc",
-                fontWeight: "bold",
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              {phase === "showroom_manual" ? "▶ В полёт" : "🔄 3D-Шоурум"}
-            </button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() =>
+                  setPhase((prev) =>
+                    prev === "playing" ? "showroom_manual" : "playing",
+                  )
+                }
+                style={{
+                  pointerEvents: "auto",
+                  padding: "8px 14px",
+                  borderRadius: 999,
+                  border: `1px solid ${selectedSkin.accentColor}`,
+                  background:
+                    phase === "showroom_manual"
+                      ? selectedSkin.accentColor
+                      : "rgba(15, 23, 42, 0.85)",
+                  color: phase === "showroom_manual" ? "#060913" : "#f8fafc",
+                  fontWeight: "bold",
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                {phase === "showroom_manual" ? "▶ В полёт" : "🔄 3D-Шоурум"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                aria-label="Переключить звук"
+                style={{
+                  pointerEvents: "auto",
+                  width: 34,
+                  height: 34,
+                  borderRadius: "50%",
+                  border: "1px solid #1e293b",
+                  background: "rgba(15, 23, 42, 0.85)",
+                  color: "#f8fafc",
+                  fontSize: 15,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                {isMuted ? "🔇" : "🔊"}
+              </button>
+            </div>
           </div>
 
           <div

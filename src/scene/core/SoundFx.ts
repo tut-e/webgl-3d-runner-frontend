@@ -1,6 +1,9 @@
 export class SoundFx {
   private static ctx: AudioContext | null = null;
   private static isMuted = false;
+  private static bgmTimer: number | null = null;
+  private static bgmFilter: BiquadFilterNode | null = null;
+  private static step = 0;
 
   private static getContext(): AudioContext | null {
     if (this.isMuted || typeof window === "undefined") return null;
@@ -19,11 +22,90 @@ export class SoundFx {
     return this.ctx;
   }
 
-  public static setMuted(muted: boolean): void {
-    this.isMuted = muted;
+  public static getMuted(): boolean {
+    return this.isMuted;
   }
 
-  // Свист при смене полосы дроном
+  public static toggleMute(): boolean {
+    this.isMuted = !this.isMuted;
+    if (this.isMuted) {
+      this.stopMusic();
+    } else {
+      this.startMusic();
+    }
+    return this.isMuted;
+  }
+
+  // Запуск процедурного киберпанк-бита
+  public static startMusic(): void {
+    if (this.isMuted || this.bgmTimer !== null) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    this.bgmFilter = ctx.createBiquadFilter();
+    this.bgmFilter.type = "lowpass";
+    this.bgmFilter.frequency.setValueAtTime(2200, ctx.currentTime);
+    this.bgmFilter.connect(ctx.destination);
+
+    // Ноты баса (A1, F1, C2, G1) и арпеджио в ля-миноре
+    const bassNotes = [55, 55, 55, 55, 43.65, 43.65, 65.41, 49.0];
+    const arpNotes = [220, 261.63, 329.63, 392.0, 440, 329.63, 261.63, 196.0];
+
+    this.bgmTimer = window.setInterval(() => {
+      if (this.isMuted || !this.ctx || !this.bgmFilter) return;
+      const now = this.ctx.currentTime;
+      const idx = this.step % 8;
+
+      // 1. Пульсирующий синт-бас на каждую долю
+      const bassOsc = this.ctx.createOscillator();
+      const bassGain = this.ctx.createGain();
+      bassOsc.type = "sawtooth";
+      bassOsc.frequency.setValueAtTime(bassNotes[idx], now);
+
+      bassGain.gain.setValueAtTime(0.055, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+      bassOsc.connect(bassGain);
+      bassGain.connect(this.bgmFilter);
+      bassOsc.start(now);
+      bassOsc.stop(now + 0.23);
+
+      // 2. Лёгкий неоновый арпеджиатор поверх баса
+      const arpOsc = this.ctx.createOscillator();
+      const arpGain = this.ctx.createGain();
+      arpOsc.type = "triangle";
+      arpOsc.frequency.setValueAtTime(arpNotes[idx], now);
+
+      arpGain.gain.setValueAtTime(0.028, now);
+      arpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      arpOsc.connect(arpGain);
+      arpGain.connect(this.bgmFilter);
+      arpOsc.start(now);
+      arpOsc.stop(now + 0.17);
+
+      this.step++;
+    }, 240); // ~125 BPM
+  }
+
+  public static stopMusic(): void {
+    if (this.bgmTimer !== null) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  // Приглушение музыки в режиме 3D-шоурума / паузы (эффект лоу-пасс фильтра)
+  public static setMuffled(muffled: boolean): void {
+    if (!this.ctx || !this.bgmFilter) return;
+    const targetFreq = muffled ? 360 : 2200;
+    this.bgmFilter.frequency.setTargetAtTime(
+      targetFreq,
+      this.ctx.currentTime,
+      0.15,
+    );
+  }
+
   public static playSwipe(): void {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -46,7 +128,6 @@ export class SoundFx {
     osc.stop(now + 0.1);
   }
 
-  // Звонкий сбор энерго-капсулы
   public static playCollect(): void {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -56,8 +137,8 @@ export class SoundFx {
     const gain = ctx.createGain();
 
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(587.33, now); // D5
-    osc.frequency.setValueAtTime(880, now + 0.06); // A5
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.06);
 
     gain.gain.setValueAtTime(0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
@@ -69,7 +150,6 @@ export class SoundFx {
     osc.stop(now + 0.18);
   }
 
-  // Глухой удар о барьер
   public static playHit(): void {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -92,12 +172,11 @@ export class SoundFx {
     osc.stop(now + 0.24);
   }
 
-  // Финишный аккорд при открытии 3D-шоурума
   public static playFinish(): void {
     const ctx = this.getContext();
     if (!ctx) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, idx) => {
       const start = ctx.currentTime + idx * 0.07;
       const osc = ctx.createOscillator();
