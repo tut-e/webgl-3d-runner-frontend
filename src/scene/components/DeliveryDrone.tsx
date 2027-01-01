@@ -8,6 +8,7 @@ interface DeliveryDroneProps {
   skin: DroneSkin;
   isShowroom: boolean;
   isCrashed?: boolean;
+  isPlaying?: boolean;
 }
 
 const ROTOR_POSITIONS: [number, number, number][] = [
@@ -46,10 +47,12 @@ export function DeliveryDrone({
   skin,
   isShowroom,
   isCrashed = false,
+  isPlaying = false,
 }: DeliveryDroneProps) {
   const groupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const rotorsRef = useRef<(THREE.Mesh | null)[]>([]);
+  const trailsRef = useRef<(THREE.Mesh | null)[]>([]);
 
   const shadowTexture = useMemo(() => createBlurredShadowTexture(), []);
 
@@ -72,6 +75,15 @@ export function DeliveryDrone({
     });
 
     const elapsed = state.clock.getElapsedTime();
+
+    // Пульсация реактивного дыма
+    const pulse = 0.85 + Math.sin(elapsed * 28) * 0.15;
+    trailsRef.current.forEach((trail) => {
+      if (trail) {
+        trail.visible = isPlaying;
+        trail.scale.set(1, pulse, 1);
+      }
+    });
 
     if (isShowroom) {
       // При аварии дрон отскакивает назад перед барьером (z = 1.45), при победе/осмотре остаётся на z = 0
@@ -191,6 +203,27 @@ export function DeliveryDrone({
             emissiveIntensity={1.5}
           />
         </mesh>
+
+        {/* Реактивный белый полупрозрачный дым из сопел (жёстко привязан к корпусу дрона) */}
+        {[-0.28, 0.28].map((offsetX, idx) => (
+          <mesh
+            key={idx}
+            ref={(el) => {
+              trailsRef.current[idx] = el;
+            }}
+            position={[offsetX, -0.02, 1.32]}
+            rotation={[Math.PI / 2, 0, 0]}
+            visible={false}
+          >
+            <coneGeometry args={[0.1, 1.45, 14]} />
+            <meshBasicMaterial
+              color="#ffffff"
+              transparent
+              opacity={0.32}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
 
         {/* Диагональные лучи к моторам */}
         <mesh rotation={[0, Math.PI / 4, 0]} castShadow>

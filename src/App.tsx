@@ -5,7 +5,6 @@ import { DRONE_SKINS, type DroneSkin } from "./config/droneSkins";
 import { CameraRig } from "./scene/components/CameraRig";
 import { CyberEnvironment } from "./scene/components/CyberEnvironment";
 import { DeliveryDrone } from "./scene/components/DeliveryDrone";
-import { FlightEffects } from "./scene/components/FlightEffects";
 import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
 import { SoundFx } from "./scene/core/SoundFx";
@@ -123,6 +122,7 @@ export function App() {
     Math.round((distance / TARGET_DISTANCE) * 100),
   );
   const isCrashed = phase === "finished" && shields <= 0;
+
   return (
     <div
       onPointerDown={handlePointerDown}
@@ -170,11 +170,6 @@ export function App() {
           skin={selectedSkin}
           isShowroom={isShowroom}
           isCrashed={isCrashed}
-        />
-
-        <FlightEffects
-          targetX={LANES[laneIndex]}
-          accentColor={selectedSkin.accentColor}
           isPlaying={phase === "playing"}
         />
 
@@ -213,7 +208,6 @@ export function App() {
           />
         )}
       </Canvas>
-
       {phase === "ready" && (
         <div
           style={{
