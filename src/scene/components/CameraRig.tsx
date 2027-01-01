@@ -15,20 +15,18 @@ export function CameraRig({
 }: CameraRigProps) {
   const { camera, size } = useThree();
   const currentShake = useRef(0);
+  const currentLookX = useRef(0);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
     const aspect = size.width / Math.max(size.height, 1);
 
-    // Адаптивный коэффициент для узких вертикальных экранов (смартфонов)
-    const isPortrait = aspect < 0.85;
-    const portraitFactor = isPortrait
-      ? THREE.MathUtils.clamp((0.85 - aspect) * 1.6, 0, 1)
-      : 0;
+    // Коэффициент узкого портретного экрана (от 0 на десктопе до 1 на узких смартфонах)
+    const portraitFactor =
+      aspect < 0.9 ? THREE.MathUtils.clamp((0.9 - aspect) * 1.8, 0, 1) : 0;
 
-    // Динамически расширяем угол обзора на узких экранах, чтобы помещались все 3 полосы
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = 48 + portraitFactor * 16; // до 64° на узких телефонах
+      const targetFov = 48 + portraitFactor * 18; // до 66° на узких экранах
       if (Math.abs(camera.fov - targetFov) > 0.1) {
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 8 * dt);
         camera.updateProjectionMatrix();
@@ -45,23 +43,32 @@ export function CameraRig({
     );
 
     if (!isShowroom) {
-      const desiredX = targetX * (0.35 + portraitFactor * 0.2);
-      const desiredY = 3.6 + portraitFactor * 0.9;
-      const desiredZ = 5.4 + portraitFactor * 1.8;
+      // На узких экранах камера сильнее сопровождает дрон по горизонтали, чтобы он не обрезался краем экрана
+      const followStrength = 0.35 + portraitFactor * 0.45; // до 0.80 на телефонах
+      const desiredX = targetX * followStrength;
+      const desiredY = 3.6 + portraitFactor * 1.1;
+      const desiredZ = 5.4 + portraitFactor * 3.1;
 
       const shakeX = (Math.random() - 0.5) * currentShake.current;
       const shakeY = (Math.random() - 0.5) * currentShake.current;
 
       camera.position.x =
-        THREE.MathUtils.lerp(camera.position.x, desiredX, 6 * dt) + shakeX;
+        THREE.MathUtils.lerp(camera.position.x, desiredX, 7 * dt) + shakeX;
       camera.position.y =
-        THREE.MathUtils.lerp(camera.position.y, desiredY, 6 * dt) + shakeY;
+        THREE.MathUtils.lerp(camera.position.y, desiredY, 7 * dt) + shakeY;
       camera.position.z = THREE.MathUtils.lerp(
         camera.position.z,
         desiredZ,
-        6 * dt,
+        7 * dt,
       );
-      camera.lookAt(targetX * 0.25, 0.9, -4);
+
+      const targetLookX = targetX * (0.25 + portraitFactor * 0.45);
+      currentLookX.current = THREE.MathUtils.lerp(
+        currentLookX.current,
+        targetLookX,
+        7 * dt,
+      );
+      camera.lookAt(currentLookX.current, 0.9, -4);
     }
   });
 
