@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { DroneSkin } from "../config/droneSkins";
+import { TelegramService } from "../utils/telegram";
 
 interface FinishOfferOverlayProps {
   isVictory: boolean;
@@ -26,6 +27,19 @@ export function FinishOfferOverlay({
       setCopied(true);
     } catch {
       setCopied(true);
+    }
+  };
+
+  const handleSendToBot = () => {
+    TelegramService.hapticNotification("success");
+    const sent = TelegramService.sendPromoToBot({
+      promoCode,
+      discount,
+      score,
+      skinId: skin.id,
+    });
+    if (!sent) {
+      handleCopy();
     }
   };
 
@@ -139,6 +153,27 @@ export function FinishOfferOverlay({
             {copied ? "Скопировано ✓" : "Копировать"}
           </button>
         </div>
+
+        {TelegramService.isTelegram() && (
+          <button
+            type="button"
+            onClick={handleSendToBot}
+            style={{
+              marginTop: 10,
+              width: "100%",
+              padding: "12px",
+              borderRadius: 12,
+              border: "none",
+              background: skin.accentColor,
+              color: "#060913",
+              fontWeight: "bold",
+              fontSize: 14,
+              cursor: "pointer",
+            }}
+          >
+            Отправить промокод в чат бота ✈️
+          </button>
+        )}
 
         <button
           type="button"

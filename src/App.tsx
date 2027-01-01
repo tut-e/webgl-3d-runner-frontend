@@ -9,6 +9,7 @@ import { NeonTrack } from "./scene/components/NeonTrack";
 import { TrackObstacles } from "./scene/components/TrackObstacles";
 import { SoundFx } from "./scene/core/SoundFx";
 import { FinishOfferOverlay } from "./ui/FinishOfferOverlay";
+import { TelegramService } from "./utils/telegram";
 
 const LANES = [-2.1, 0, 2.1];
 const TARGET_DISTANCE = 450;
@@ -29,6 +30,12 @@ export function App() {
   const [shakeTrigger, setShakeTrigger] = useState(0);
   const [damageFlash, setDamageFlash] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    TelegramService.init();
+  }, []);
+
+  const tgUserName = TelegramService.getUserFirstName();
 
   const isShowroom =
     phase === "showroom_manual" || phase === "finished" || phase === "ready";
@@ -70,14 +77,20 @@ export function App() {
 
   const moveLeft = useCallback(() => {
     setLaneIndex((prev) => {
-      if (prev > 0) SoundFx.playSwipe();
+      if (prev > 0) {
+        SoundFx.playSwipe();
+        TelegramService.hapticImpact("light");
+      }
       return Math.max(0, prev - 1);
     });
   }, []);
 
   const moveRight = useCallback(() => {
     setLaneIndex((prev) => {
-      if (prev < LANES.length - 1) SoundFx.playSwipe();
+      if (prev < LANES.length - 1) {
+        SoundFx.playSwipe();
+        TelegramService.hapticImpact("light");
+      }
       return Math.min(LANES.length - 1, prev + 1);
     });
   }, []);
@@ -110,11 +123,13 @@ export function App() {
 
   const handleCollectCapsule = useCallback(() => {
     SoundFx.playCollect();
+    TelegramService.hapticImpact("medium");
     setScore((prev) => prev + 100);
   }, []);
 
   const handleHitBarrier = useCallback(() => {
     SoundFx.playHit();
+    TelegramService.hapticNotification("error");
     setShakeTrigger(0.45);
     setDamageFlash(true);
     setTimeout(() => {
@@ -135,6 +150,7 @@ export function App() {
     setDistance(dist);
     if (dist >= TARGET_DISTANCE) {
       SoundFx.playFinish();
+      TelegramService.hapticNotification("success");
       setPhase("finished");
     }
   }, []);
@@ -296,7 +312,9 @@ export function App() {
             >
               INTERACTIVE 3D SHOWCASE
             </div>
-            <h1 style={{ fontSize: 28, marginTop: 4 }}>AeroDrop 3D</h1>
+            <h1 style={{ fontSize: 28, marginTop: 4 }}>
+              {tgUserName ? `Привет, ${tgUserName}!` : "AeroDrop 3D"}
+            </h1>
             <p style={{ fontSize: 13, color: "#94a3b8", marginTop: 6 }}>
               Выберите расцветку, покрутите модель и пройдите трассу ради скидки
               до 25%
@@ -317,12 +335,15 @@ export function App() {
             <div
               style={{
                 display: "flex",
-                gap: 8,
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 6,
                 background: "rgba(15, 23, 42, 0.85)",
                 backdropFilter: "blur(8px)",
-                padding: "8px 12px",
-                borderRadius: 999,
+                padding: "8px 10px",
+                borderRadius: 20,
                 border: "1px solid #1e293b",
+                width: "100%",
               }}
             >
               {DRONE_SKINS.map((skin) => {
