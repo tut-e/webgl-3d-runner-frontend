@@ -199,8 +199,8 @@ export function App() {
           <OrbitControls
             target={[LANES[laneIndex], 1.05, isCrashed ? 1.45 : 0]}
             enablePan={false}
-            minDistance={3.2}
-            maxDistance={6.2}
+            minDistance={4.2}
+            maxDistance={8.2}
             minPolarAngle={0.35}
             maxPolarAngle={Math.PI / 2 - 0.18}
             autoRotate
