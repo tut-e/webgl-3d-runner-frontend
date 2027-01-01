@@ -5,7 +5,7 @@ interface TelegramWebApp {
   disableVerticalSwipes?: () => void;
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
-  sendData?: (data: string) => void;
+  openTelegramLink?: (url: string) => void;
   initDataUnsafe?: {
     user?: {
       first_name?: string;
@@ -66,7 +66,7 @@ export class TelegramService {
     this.wa?.HapticFeedback?.notificationOccurred(type);
   }
 
-  // Отправка данных (промокода, очков и выбранного скина) обратно в Telegram-бота
+  // Универсальная отправка промокода в бота через диплинк ?start=... (работает из любого места)
   public static sendPromoToBot(payload: {
     promoCode: string;
     discount: number;
@@ -74,13 +74,30 @@ export class TelegramService {
     skinId: string;
   }): boolean {
     const wa = this.wa;
-    if (!wa?.sendData) return false;
+    if (!wa) return false;
 
-    try {
-      wa.sendData(JSON.stringify(payload));
+    const botUsername = "aerodrop_3d_demo_bot"; // замените на юзернейм вашего бота из @BotFather
+    const cleanCode = payload.promoCode.replace(/[^a-zA-Z0-9]/g, "");
+    const startParam = [
+      "claim",
+      cleanCode,
+      payload.discount,
+      payload.score,
+      payload.skinId,
+    ].join("_");
+
+    // Собираем ссылку по частям без шаблонной строки, чтобы гарантировать наличие слэша
+    const protocol = "https:";
+    const domain = "t.me";
+    const url =
+      [protocol, "", domain, botUsername].join("/") + "?start=" + startParam;
+
+    if (wa.openTelegramLink) {
+      wa.openTelegramLink(url);
+      wa.close();
       return true;
-    } catch {
-      return false;
     }
+
+    return false;
   }
 }
