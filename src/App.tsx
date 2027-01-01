@@ -254,12 +254,15 @@ export function App() {
             <div
               style={{
                 display: "flex",
-                gap: 8,
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 6,
                 background: "rgba(15, 23, 42, 0.85)",
                 backdropFilter: "blur(8px)",
-                padding: "8px 12px",
-                borderRadius: 999,
+                padding: "8px 10px",
+                borderRadius: 20,
                 border: "1px solid #1e293b",
+                width: "100%",
               }}
             >
               {DRONE_SKINS.map((skin) => {
@@ -273,7 +276,7 @@ export function App() {
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
-                      padding: "6px 12px",
+                      padding: "6px 11px",
                       borderRadius: 999,
                       border: active
                         ? `1.5px solid ${skin.accentColor}`
@@ -282,6 +285,7 @@ export function App() {
                       color: "#f8fafc",
                       fontSize: 12,
                       fontWeight: active ? "bold" : "normal",
+                      whiteSpace: "nowrap",
                       cursor: "pointer",
                     }}
                   >
@@ -291,6 +295,7 @@ export function App() {
                         height: 10,
                         borderRadius: "50%",
                         background: skin.accentColor,
+                        flexShrink: 0,
                       }}
                     />
                     {skin.name}
