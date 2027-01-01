@@ -402,17 +402,29 @@ export function App() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              gap: 6,
             }}
           >
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {/* Левая группа: очки и щиты */}
+            <div
+              style={{
+                display: "flex",
+                gap: 6,
+                alignItems: "center",
+                minWidth: 0,
+              }}
+            >
               <div
                 style={{
                   background: "rgba(15, 23, 42, 0.85)",
                   border: "1px solid #1e293b",
-                  padding: "6px 12px",
+                  padding: "6px 10px",
                   borderRadius: 999,
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: "bold",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  fontVariantNumeric: "tabular-nums",
                 }}
               >
                 ⚡ {score}
@@ -421,16 +433,27 @@ export function App() {
                 style={{
                   background: "rgba(15, 23, 42, 0.85)",
                   border: "1px solid #1e293b",
-                  padding: "6px 12px",
+                  padding: "6px 10px",
                   borderRadius: 999,
-                  fontSize: 13,
+                  fontSize: 12,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  letterSpacing: 1,
                 }}
               >
                 {"🛡️".repeat(shields) || "💥"}
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {/* Правая группа: кнопка 3D-шоурума и звук */}
+            <div
+              style={{
+                display: "flex",
+                gap: 6,
+                alignItems: "center",
+                flexShrink: 0,
+              }}
+            >
               <button
                 type="button"
                 onClick={() =>
@@ -440,7 +463,7 @@ export function App() {
                 }
                 style={{
                   pointerEvents: "auto",
-                  padding: "8px 14px",
+                  padding: "7px 12px",
                   borderRadius: 999,
                   border: `1px solid ${selectedSkin.accentColor}`,
                   background:
@@ -450,6 +473,8 @@ export function App() {
                   color: phase === "showroom_manual" ? "#060913" : "#f8fafc",
                   fontWeight: "bold",
                   fontSize: 12,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                   cursor: "pointer",
                 }}
               >
@@ -462,16 +487,17 @@ export function App() {
                 aria-label="Переключить звук"
                 style={{
                   pointerEvents: "auto",
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   borderRadius: "50%",
                   border: "1px solid #1e293b",
                   background: "rgba(15, 23, 42, 0.85)",
                   color: "#f8fafc",
-                  fontSize: 15,
+                  fontSize: 14,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  flexShrink: 0,
                   cursor: "pointer",
                 }}
               >
